@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+  <title>College ERP | Login</title>
+  <link rel="stylesheet" href="login.css">
+  <script src="fee-management.js" defer></script>
+  <script src="payment-tools.js" defer></script>
+  <script src="directory-management.js" defer></script>
+  <script src="dashboard-summary.js" defer></script>
+  <script src="reports-ui.js" defer></script>
+  <script src="audit-logs-ui.js" defer></script>
+  <script src="shell-ui.js" defer></script>
+  <script src="login.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar" aria-label="Main navigation">
+    <div class="brand">
+      <div class="brand-name">College ERP</div>
+      <div class="brand-sub" id="brand-role">Student fee accounting</div>
+    </div>
+    <nav id="nav-links"></nav>
+    <div class="sidebar-footer">
+      <button id="logout" type="button" hidden>Sign out</button>
+    </div>
+  </aside>
+  <main class="workspace">
+    <div class="workspace-header">
+      <header>College ERP &middot; Student fee accounting</header>
+      <h1>Sign in</h1>
+    </div>
+    <p id="hint">Use your ERP account, not your MySQL account.</p>
+    <form method="post">
+      <label for="username">ERP username</label>
+      <input id="username" autocomplete="username" required maxlength="255">
+      <label for="password">ERP password</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <button type="submit" disabled>Sign in</button>
+    </form>
+    <form id="change-password" method="post" hidden>
+      <label for="temporary">Current temporary password</label>
+      <input id="temporary" type="password" autocomplete="current-password" required>
+      <label for="replacement">New ERP password</label>
+      <input id="replacement" type="password" autocomplete="new-password" required>
+      <label for="confirmation">Confirm new password</label>
+      <input id="confirmation" type="password" autocomplete="new-password" required>
+      <button type="submit">Save new password</button>
+    </form>
+    <p id="status" role="status" aria-live="polite"></p>
+    <section id="dashboard-summary" data-tab="overview" hidden>
+      <h2 id="summary-title"></h2>
+      <ul id="summary-metrics"></ul>
+      <h3 id="summary-activity-title" hidden></h3>
+      <ul id="summary-activity"></ul>
+      <div id="my-notifications" hidden>
+        <h3>Due notifications</h3>
+        <ul id="notification-list"></ul>
+      </div>
+      <div id="my-adjustments" hidden>
+        <h3>Approved fee adjustments</h3>
+        <ul id="adjustment-list"></ul>
+      </div>
+    </section>
+    <section id="courses" hidden>
+      <div class="panel" data-tab="courses">
+      <h2>Courses</h2>
+      <form id="add-course" method="post">
+        <label for="course-name">Course name</label>
+        <input id="course-name" required maxlength="255">
+        <label for="duration">Duration in months</label>
+        <input id="duration" type="number" min="1" max="2147483647" step="1" required>
+        <button type="submit">Add course</button>
+        <button type="button" id="cancel-edit" hidden>Cancel edit</button>
+      </form>
+      <p id="course-message" role="status"></p>
+      <h3>Course list</h3>
+      <ul id="course-list"></ul>
+      </div>
+      <div class="panel" data-tab="courses">
+      <h2>Course fee plans</h2>
+      <form id="fee-plan" method="post">
+        <label for="plan-course">Active course</label>
+        <select id="plan-course" required></select>
+        <label for="plan-year">Academic year</label>
+        <input id="plan-year" maxlength="32" placeholder="2026/27" required>
+        <label for="plan-fee">Total fee (whole NPR)</label>
+        <input id="plan-fee" inputmode="numeric" pattern="[0-9]{1,10}" maxlength="10" required>
+        <small>Enter a positive fee in whole rupees before scholarships. Each plan has 12 monthly installments. Saving creates a new version.</small>
+        <button type="submit">Save fee plan</button>
+      </form>
+      <p id="plan-message" role="status"></p>
+      <ul id="plan-list" aria-label="Fee plan history"></ul>
+      </div>
+      <div class="panel" data-tab="register">
+      <h2>Student registration</h2>
+      <form id="register-student" method="post" autocomplete="off">
+        <label>Registration number (also the login username) <input name="registrationNo" maxlength="255" required></label>
+        <label>First name <input name="firstName" required maxlength="255"></label>
+        <label>Last name <input name="lastName" required maxlength="255"></label>
+        <label>Date of birth <input name="birthDate" type="date" required></label>
+        <label>Gender <input name="gender" required maxlength="64"></label>
+        <label>Student mobile <input name="phone" type="tel" placeholder="98XXXXXXXX" pattern="9[678][0-9]{8}" required></label>
+        <label>Email (optional) <input name="email" type="email" maxlength="254"></label>
+        <label>Residential address <input name="address" maxlength="8192" required></label>
+        <label>Guardian full name <input name="guardianName" maxlength="255" required></label>
+        <label>Guardian mobile <input name="guardianPhone" type="tel" pattern="9[678][0-9]{8}" required></label>
+        <label>Enrollment date <input name="enrollmentDate" type="date" required></label>
+        <label>Course and fee plan <select name="planId" required></select></label>
+        <label>First installment due <input name="firstDueDate" type="date" required></label>
+        <button type="submit" disabled>Register student</button>
+      </form>
+      <p id="registration-status" role="status"></p>
+      </div>
+      <div class="panel" data-tab="fee-management">
+      <h2>Manage student fees</h2>
+      <form id="fee-lookup" method="post">
+        <label>Student registration number <input name="registrationNo" required maxlength="255"></label>
+        <button>Find fee assignments</button>
+      </form>
+      <p id="fee-management-status" role="status"></p>
+      <form id="assign-new-fee" method="post" hidden>
+        <h3>Assign a new fee plan</h3>
+        <label>Fee plan <select name="planId" required></select></label>
+        <label>First installment due <input name="firstDueDate" type="date" required></label>
+        <button type="submit">Assign fee plan</button>
+      </form>
+      <form id="manage-fees" method="post" hidden>
+        <p id="fee-owner"></p>
+        <label>Active assignment <select name="assignmentId" required></select></label>
+        <ul id="adjustment-history" aria-label="Adjustment history for this assignment"></ul>
+        <label>Action <select name="operation">
+          <option value="approve">Approve a scholarship or discount</option>
+          <option value="correct">Correct an approved adjustment</option>
+          <option value="replace">Cancel and replace assignment</option>
+        </select></label>
+        <fieldset id="correction-fields" hidden disabled>
+          <legend>Correction</legend>
+          <label>Adjustment being corrected <select name="adjustmentId" required></select></label>
+          <label>Why is it being corrected? <input name="correctionReason" maxlength="1000" required></label>
+        </fieldset>
+        <fieldset id="adjustment-fields">
+          <legend>Approved fee reduction</legend>
+          <label>Type <select name="adjustmentType"><option>Scholarship</option><option>Discount</option></select></label>
+          <label>Full approved amount (whole NPR, not the difference) <input name="amount" inputmode="numeric" pattern="[1-9][0-9]{0,9}" maxlength="10" required></label>
+        </fieldset>
+        <fieldset id="replacement-fields" hidden disabled>
+          <legend>Replacement schedule</legend>
+          <p>Only assignments without valid payments can be replaced. Existing adjustments stay with the cancelled assignment; they are not transferred.</p>
+          <label>New fee plan <select name="planId" required></select></label>
+          <label>First installment due <input name="firstDueDate" type="date" required></label>
+        </fieldset>
+        <label>Reason for approval or cancellation <input name="reason" maxlength="1000" required></label>
+        <button>Review and save</button>
+      </form>
+      </div>
+      <div id="student-credentials" hidden>
+        <p>Give these credentials privately to the account owner. The password cannot be shown again.</p>
+        <p id="student-login-details"></p>
+        <button id="dismiss-credentials" type="button">Dismiss credentials</button>
+      </div>
+    </section>
+    <section id="student-directory" data-tab="students" hidden>
+      <h2>Students</h2>
+      <form id="student-search-form" method="get">
+        <label>Search (registration no. or name) <input name="q" maxlength="255"></label>
+        <label>Status <select name="status">
+          <option value="all">All</option>
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+        </select></label>
+        <button>Search students</button>
+      </form>
+      <p id="student-directory-status" role="status"></p>
+      <ul id="student-list"></ul>
+      <button id="older-students" type="button" hidden>Show older students</button>
+      <div id="student-detail" hidden>
+        <h3>Student profile</h3>
+        <p id="student-detail-summary"></p>
+        <div id="student-assignments-box">
+          <h4>Fee statements</h4>
+          <ul id="student-assignment-links"></ul>
+        </div>
+        <button id="toggle-student-status" type="button" hidden></button>
+        <form id="edit-student-form" method="post" hidden autocomplete="off">
+          <label>First name <input name="firstName" required maxlength="255"></label>
+          <label>Last name <input name="lastName" required maxlength="255"></label>
+          <label>Date of birth <input name="birthDate" type="date" required></label>
+          <label>Gender <input name="gender" required maxlength="64"></label>
+          <label>Student mobile <input name="phone" type="tel" pattern="9[678][0-9]{8}" required></label>
+          <label>Email (optional) <input name="email" type="email" maxlength="254"></label>
+          <label>Residential address <input name="address" maxlength="8192" required></label>
+          <label>Guardian full name <input name="guardianName" required maxlength="255"></label>
+          <label>Guardian mobile <input name="guardianPhone" type="tel" pattern="9[678][0-9]{8}" required></label>
+          <button type="submit">Save student changes</button>
+        </form>
+        <button id="close-student-detail" type="button">Close profile</button>
+      </div>
+    </section>
+    <section id="user-management" data-tab="users" hidden>
+      <h2>User accounts</h2>
+      <form id="create-user-form" method="post" autocomplete="off">
+        <label>Username <input name="username" maxlength="255" required></label>
+        <label>Role <select name="role"><option>Accountant</option><option>Admin</option></select></label>
+        <button type="submit">Create staff account</button>
+      </form>
+      <p id="user-management-status" role="status"></p>
+      <form id="create-accountant" method="post" autocomplete="off" hidden>
+        <input name="username" maxlength="255" required>
+        <button type="submit">Create Accountant</button>
+      </form>
+      <p id="accountant-status" role="status" hidden></p>
+      <form id="user-filter-form" method="get">
+        <label>Search username <input name="q" maxlength="255"></label>
+        <label>Role <select name="role">
+          <option value="">All</option>
+          <option>Admin</option>
+          <option>Accountant</option>
+          <option>Student</option>
+        </select></label>
+        <label>Status <select name="status">
+          <option value="all">All</option>
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+        </select></label>
+        <button>Filter users</button>
+      </form>
+      <ul id="user-list"></ul>
+    </section>
+    <section id="my-fees" data-tab="my-fees" hidden>
+      <div id="my-profile" hidden>
+        <h2>My profile</h2>
+        <p id="my-profile-details"></p>
+      </div>
+      <h2>My fees</h2>
+      <p id="fee-summary"></p>
+      <div id="my-schedules"></div>
+    </section>
+    <section id="payment-section" data-tab="record-payment" hidden>
+      <h2>Record payment</h2>
+      <p>Automatic allocation pays the oldest due installments first. Preview a date to see what can be paid or choose a manual split.</p>
+      <form id="record-payment" method="post">
+        <label>Student registration number <input name="registrationNo" required maxlength="255"></label>
+        <label>Amount received (whole NPR) <input name="amount" inputmode="numeric" pattern="[0-9]{1,10}" maxlength="10" required></label>
+        <label>Date received <input type="date" name="paymentDate" required></label>
+        <button id="preview-payment" type="button">Check payable installments</button>
+        <p id="payable-status" role="status"></p>
+        <label><input id="manual-payment" type="checkbox" disabled> Choose installments manually</label>
+        <div id="payable-rows"></div>
+        <label>Method <select name="paymentMethod"><option>Cash</option><option>Bank Transfer</option></select></label>
+        <label>Bank reference (optional) <input name="referenceNumber" maxlength="255"></label>
+        <button type="submit">Record payment</button>
+      </form>
+      <p id="payment-status" role="status"></p>
+      <ul id="payment-split" aria-label="Payment allocations"></ul>
+    </section>
+    <section id="payment-history" data-tab="payments-history" hidden>
+      <h2>Payment history and receipts</h2>
+      <form id="history-search" method="get">
+        <label>Filter by student registration number (optional) <input name="registrationNo" maxlength="255"></label>
+        <button>Show payments</button>
+      </form>
+      <button id="my-history" type="button">Show my payments</button>
+      <p id="history-status" role="status"></p>
+      <ul id="history-list"></ul>
+      <button id="older-payments" type="button" hidden>Show older payments</button>
+    </section>
+    <section id="reports-section" data-tab="reports" hidden>
+      <h2>Reports &amp; Exports</h2>
+      <form id="reports-form" method="get">
+        <label>Report <select name="type">
+          <option value="students">Student Report</option>
+          <option value="fee-collection">Fee Collection Report</option>
+          <option value="outstanding-dues">Outstanding Dues Report</option>
+          <option value="payment-transactions">Payment Transaction Report</option>
+        </select></label>
+        <label>From date (optional) <input name="fromDate" type="date"></label>
+        <label>To date (optional) <input name="toDate" type="date"></label>
+        <label>Student reg. no. (optional) <input name="registrationNo" maxlength="255"></label>
+        <label>Student status (optional) <select name="status">
+          <option value="all">All</option>
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+        </select></label>
+        <button type="submit">View report</button>
+        <button id="export-report-pdf" type="button">Download PDF</button>
+        <button id="export-report-xlsx" type="button">Download Excel</button>
+      </form>
+      <p id="reports-status" role="status"></p>
+      <p id="reports-summary"></p>
+      <div id="reports-table-wrap"></div>
+    </section>
+    <section id="audit-logs-section" data-tab="audit-logs" hidden>
+      <h2>Audit logs</h2>
+      <form id="audit-filter-form" method="get">
+        <label>Action (optional) <input name="action" maxlength="128" placeholder="payment_recorded"></label>
+        <label>Entity type (optional) <input name="entityType" maxlength="128" placeholder="payments"></label>
+        <label>From date (optional) <input name="fromDate" type="date"></label>
+        <label>To date (optional) <input name="toDate" type="date"></label>
+        <button type="submit">Filter audit logs</button>
+      </form>
+      <p id="audit-status" role="status"></p>
+      <ul id="audit-list"></ul>
+      <button id="older-audit-logs" type="button" hidden>Show older logs</button>
+    </section>
+  </main>
+</body>
+</html>
